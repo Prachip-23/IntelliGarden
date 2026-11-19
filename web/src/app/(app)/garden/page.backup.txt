@@ -1,0 +1,875 @@
+﻿
+'use client';
+
+import Link from 'next/link';
+import { useMemo, useState } from 'react';
+import {
+  ArrowRight,
+  CalendarDays,
+  Droplets,
+  Heart,
+  HeartPulse,
+  Pencil,
+  Plus,
+  Search,
+  Sprout,
+  Stethoscope,
+  Trash2,
+  X,
+} from 'lucide-react';
+import { api, fmtDate, toInputDate, useFetch } from '@/lib/client';
+import { ErrorNote, Field, Spinner } from '@/components/ui';
+
+type GardenPlant = {
+  _id: string;
+  nickname?: string;
+  notes?: string;
+  plantedDate?: string;
+  healthStatus?: string;
+  plant?: {
+    _id: string;
+    name: string;
+    scientificName?: string;
+    imageUrl?: string;
+    slug?: string;
+    care?: {
+      watering?: string;
+      sunlight?: string;
+      temperature?: string;
+    };
+  };
+};
+
+type PlantOption = {
+  _id: string;
+  name: string;
+  imageUrl?: string;
+};
+
+const statuses: Record<string, {
+  label: string;
+  color: string;
+  background: string;
+}> = {
+  healthy: {
+    label: 'Healthy',
+    color: '#22813d',
+    background: '#e5f4df',
+  },
+  needs_attention: {
+    label: 'Needs Attention',
+    color: '#ad7400',
+    background: '#fff1cf',
+  },
+  diseased: {
+    label: 'Diseased',
+    color: '#c63e3e',
+    background: '#ffebea',
+  },
+  unknown: {
+    label: 'Not Checked',
+    color: '#64776a',
+    background: '#eef1ed',
+  },
+};
+
+const freshForm = () => ({
+  plantId: '',
+  nickname: '',
+  plantedDate: toInputDate(new Date()),
+  notes: '',
+});
+
+const panel =
+  'rounded-[20px] border border-[#e0e9db] bg-white shadow-[0_4px_18px_rgba(20,50,25,0.045)] dark:border-[#385541] dark:bg-[#20392b]';
+
+const inputStyle =
+  'w-full rounded-xl border border-[#dce6d6] bg-[#f8faf6] px-3 py-2.5 text-sm text-[#24442d] outline-none focus:border-[#65a36d] dark:border-[#47614d] dark:bg-[#173023] dark:text-white';
+
+export default function GardenPage() {
+  const garden = useFetch<{ items: GardenPlant[] }>('/api/garden');
+  const plants = useFetch<{ plants: PlantOption[] }>('/api/plants');
+
+  const [search, setSearch] = useState('');
+  const [filter, setFilter] = useState('all');
+  const [sort, setSort] = useState('recent');
+  const [showAdd, setShowAdd] = useState(false);
+  const [form, setForm] = useState(freshForm);
+  const [editing, setEditing] = useState<string | null>(null);
+  const [edit, setEdit] = useState<{
+    nickname?: string;
+    notes?: string;
+    healthStatus?: string;
+  }>({});
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+
+  const items = garden.data?.items || [];
+
+  const stats = {
+    total: items.length,
+    healthy: items.filter(p => p.healthStatus === 'healthy').length,
+    attention: items.filter(p => p.healthStatus === 'needs_attention').length,
+    diseased: items.filter(p => p.healthStatus === 'diseased').length,
+    unknown: items.filter(
+      p => !p.healthStatus || p.healthStatus === 'unknown'
+    ).length,
+  };
+
+  const visible = useMemo(() => {
+    const result = items.filter(p => {
+      const name = [
+        p.nickname,
+        p.plant?.name,
+        p.plant?.scientificName,
+      ].filter(Boolean).join(' ').toLowerCase();
+
+      const matchesSearch = name.includes(search.toLowerCase());
+
+      const matchesStatus =
+        filter === 'all' ||
+        (filter === 'attention'
+          ? p.healthStatus === 'needs_attention'
+          : filter === 'unknown'
+            ? !p.healthStatus || p.healthStatus === 'unknown'
+            : p.healthStatus === filter);
+
+      return matchesSearch && matchesStatus;
+    });
+
+    return [...result].sort((a, b) => {
+      if (sort === 'name') {
+        return (a.nickname || a.plant?.name || '').localeCompare(
+          b.nickname || b.plant?.name || ''
+        );
+      }
+
+      const aDate = new Date(a.plantedDate || 0).getTime();
+      const bDate = new Date(b.plantedDate || 0).getTime();
+
+      return sort === 'oldest' ? aDate - bDate : bDate - aDate;
+    });
+  }, [items, search, filter, sort]);
+
+  async function add(e: React.FormEvent) {
+    e.preventDefault();
+    setBusy(true);
+    setError('');
+
+    try {
+      await api('/api/garden', { json: form });
+      setForm(freshForm());
+      setShowAdd(false);
+      garden.reload();
+    } catch (err: any) {
+      setError(err.message);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function save(id: string) {
+    setBusy(true);
+    setError('');
+
+    try {
+      await api(`/api/garden/${id}`, {
+        method: 'PUT',
+        json: edit,
+      });
+
+      setEditing(null);
+      garden.reload();
+    } catch (err: any) {
+      setError(err.message);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function remove(g: GardenPlant) {
+    const name = g.nickname || g.plant?.name || 'this plant';
+
+    if (!confirm(
+      `Remove ${name} from your garden? Its reminders will be deleted too.`
+    )) return;
+
+    setError('');
+
+    try {
+      await api(`/api/garden/${g._id}`, {
+        method: 'DELETE',
+      });
+      garden.reload();
+    } catch (err: any) {
+      setError(err.message);
+    }
+  }
+
+  const healthPercent = stats.total
+    ? Math.round((stats.healthy / stats.total) * 100)
+    : 0;
+
+  return (
+    <div className="min-h-screen bg-[#f6f9f3] px-4 py-5 text-[#173d28] dark:bg-[#14291c] dark:text-[#f0f6ec] sm:px-6 lg:px-7">
+      <div className="mx-auto max-w-[1550px]">
+
+        {/* PAGE HEADING */}
+        <div className="mb-5">
+          <h1 className="flex items-center gap-3 font-serif text-[32px] font-bold leading-tight">
+            My Garden
+            <Sprout className="text-[#58a25d]" size={27} />
+          </h1>
+
+          <p className="mt-1 text-sm text-[#849184] dark:text-[#bbcab8]">
+            The plants you're growing. Each one gets its own reminders and health status.
+          </p>
+        </div>
+
+        <ErrorNote message={error} />
+
+        <div className="grid gap-5 xl:grid-cols-[minmax(0,1fr)_340px]">
+
+          {/* LEFT COLUMN */}
+          <main className="min-w-0">
+
+            {/* SUMMARY CARDS */}
+            <div className="mb-5 grid grid-cols-2 gap-3 lg:grid-cols-4">
+              {[
+                {
+                  label: 'Total Plants',
+                  value: stats.total,
+                  Icon: Sprout,
+                  bg: '#e7f3e2',
+                  fg: '#348c43',
+                },
+                {
+                  label: 'Healthy',
+                  value: stats.healthy,
+                  Icon: Heart,
+                  bg: '#e5f5df',
+                  fg: '#25883d',
+                },
+                {
+                  label: 'Needs Attention',
+                  value: stats.attention,
+                  Icon: HeartPulse,
+                  bg: '#fff0d5',
+                  fg: '#e69b16',
+                },
+                {
+                  label: 'Diseased',
+                  value: stats.diseased,
+                  Icon: Stethoscope,
+                  bg: '#ffebeb',
+                  fg: '#d75454',
+                },
+              ].map(({ label, value, Icon, bg, fg }) => (
+                <div
+                  key={label}
+                  className={`${panel} flex min-h-[95px] items-center gap-3 p-3`}
+                >
+                  <div
+                    className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl"
+                    style={{ background: bg, color: fg }}
+                  >
+                    <Icon size={22} />
+                  </div>
+
+                  <div>
+                    <div className="font-serif text-[25px] font-bold leading-none">
+                      {value}
+                    </div>
+                    <div className="mt-1.5 text-[11px] text-[#657c69] dark:text-[#bfd0bb]">
+                      {label}
+                    </div>
+                  </div>
+                </div>
+              ))}
+            </div>
+
+            {/* SEARCH AND FILTERS */}
+            <div className="mb-5 flex flex-col gap-3 sm:flex-row">
+              <div className="relative min-w-0 flex-1">
+                <Search
+                  size={17}
+                  className="absolute left-3 top-1/2 -translate-y-1/2 text-[#7b957d]"
+                />
+
+                <input
+                  aria-label="Search your plants"
+                  value={search}
+                  onChange={e => setSearch(e.target.value)}
+                  placeholder="Search your plants..."
+                  className={`${inputStyle} pl-10`}
+                />
+              </div>
+
+              <select
+                aria-label="Filter plants"
+                value={filter}
+                onChange={e => setFilter(e.target.value)}
+                className={`${inputStyle} sm:w-[165px]`}
+              >
+                <option value="all">All Plants</option>
+                <option value="healthy">Healthy</option>
+                <option value="attention">Needs Attention</option>
+                <option value="diseased">Diseased</option>
+                <option value="unknown">Not Checked</option>
+              </select>
+
+              <select
+                aria-label="Sort plants"
+                value={sort}
+                onChange={e => setSort(e.target.value)}
+                className={`${inputStyle} sm:w-[145px]`}
+              >
+                <option value="recent">Newest First</option>
+                <option value="oldest">Oldest First</option>
+                <option value="name">Name A-Z</option>
+              </select>
+            </div>
+
+            {/* PLANT SECTION HEADING */}
+            <div className="mb-3 flex items-center justify-between">
+              <h2 className="font-serif text-xl font-bold">
+                Your Plants
+              </h2>
+
+              <span className="text-xs text-[#8a998b]">
+                Showing {visible.length} of {items.length}
+              </span>
+            </div>
+
+            {/* PLANT GRID */}
+            {garden.loading && !garden.data ? (
+              <Spinner />
+            ) : garden.error ? (
+              <ErrorNote message={String(garden.error)} />
+            ) : visible.length === 0 ? (
+              <div className={`${panel} p-10 text-center`}>
+                <Sprout
+                  size={35}
+                  className="mx-auto mb-3 text-[#79a77b]"
+                />
+
+                <h3 className="font-serif text-lg font-bold">
+                  {items.length
+                    ? 'No matching plants'
+                    : 'Your garden is waiting'}
+                </h3>
+
+                <p className="mt-2 text-sm text-[#809282]">
+                  {items.length
+                    ? 'Try changing your search or filter.'
+                    : 'Add your first plant using the button on the right.'}
+                </p>
+
+                {items.length > 0 && (
+                  <button
+                    onClick={() => {
+                      setSearch('');
+                      setFilter('all');
+                    }}
+                    className="mt-3 text-sm font-semibold text-[#4b8c54] underline"
+                  >
+                    Clear filters
+                  </button>
+                )}
+              </div>
+            ) : (
+              <div className="grid gap-4 sm:grid-cols-2">
+                {visible.map(g => {
+                  const name =
+                    g.nickname || g.plant?.name || 'My Plant';
+
+                  const status =
+                    statuses[g.healthStatus || 'unknown'] ||
+                    statuses.unknown;
+
+                  // Same image used in Plant Library.
+                  const photoUrl =
+                    g.plant?.imageUrl ||
+                    (g.plant?.slug
+                      ? `/plants/${g.plant.slug}.jpg`
+                      : '/plant-placeholder.svg');
+
+                  return (
+                    <article
+                      key={g._id}
+                      className={`${panel} overflow-hidden`}
+                    >
+                      {editing === g._id ? (
+
+                        /* EDIT PLANT */
+                        <div className="space-y-3 p-4">
+                          <h3 className="font-serif text-lg font-bold">
+                            Edit Plant
+                          </h3>
+
+                          <Field label="Nickname">
+                            <input
+                              className={inputStyle}
+                              maxLength={60}
+                              value={edit.nickname ?? ''}
+                              onChange={e =>
+                                setEdit({
+                                  ...edit,
+                                  nickname: e.target.value,
+                                })
+                              }
+                            />
+                          </Field>
+
+                          <Field label="Notes">
+                            <textarea
+                              className={inputStyle}
+                              maxLength={1000}
+                              rows={3}
+                              value={edit.notes ?? ''}
+                              onChange={e =>
+                                setEdit({
+                                  ...edit,
+                                  notes: e.target.value,
+                                })
+                              }
+                            />
+                          </Field>
+
+                          <Field label="Health status">
+                            <select
+                              className={inputStyle}
+                              value={edit.healthStatus || 'unknown'}
+                              onChange={e =>
+                                setEdit({
+                                  ...edit,
+                                  healthStatus: e.target.value,
+                                })
+                              }
+                            >
+                              <option value="unknown">Not Checked</option>
+                              <option value="healthy">Healthy</option>
+                              <option value="needs_attention">
+                                Needs Attention
+                              </option>
+                              <option value="diseased">Diseased</option>
+                            </select>
+                          </Field>
+
+                          <div className="flex gap-2">
+                            <button
+                              disabled={busy}
+                              onClick={() => save(g._id)}
+                              className="rounded-xl bg-[#194c30] px-4 py-2 text-sm font-semibold text-white disabled:opacity-50"
+                            >
+                              {busy ? 'Saving...' : 'Save Changes'}
+                            </button>
+
+                            <button
+                              onClick={() => setEditing(null)}
+                              className="rounded-xl border border-[#dce6d6] px-4 py-2 text-sm"
+                            >
+                              Cancel
+                            </button>
+                          </div>
+                        </div>
+
+                      ) : (
+                        <>
+                          {/* PLANT PHOTOGRAPH */}
+                          <div className="relative h-[175px] overflow-hidden bg-[#e6f0e0]">
+                            <img
+                              src={photoUrl}
+                              alt={`${g.plant?.name || name} plant`}
+                              loading="lazy"
+                              className="h-full w-full object-cover"
+                              onError={e => {
+                                e.currentTarget.onerror = null;
+                                e.currentTarget.src =
+                                  '/plant-placeholder.svg';
+                              }}
+                            />
+                          </div>
+
+                          {/* PLANT DETAILS */}
+                          <div className="p-4">
+                            <div className="flex items-start justify-between gap-2">
+                              <div className="min-w-0">
+                                <h3 className="truncate font-serif text-[19px] font-bold">
+                                  {name}
+                                </h3>
+
+                                <p className="mt-0.5 truncate text-xs italic text-[#809081] dark:text-[#c2d2c0]">
+                                  {g.plant?.scientificName ||
+                                    g.plant?.name ||
+                                    ''}
+                                </p>
+                              </div>
+
+                              <span
+                                className="shrink-0 rounded-full px-2.5 py-1.5 text-[10px] font-semibold"
+                                style={{
+                                  color: status.color,
+                                  background: status.background,
+                                }}
+                              >
+                                {status.label}
+                              </span>
+                            </div>
+
+                            <div className="mt-3 flex items-center gap-2 text-xs text-[#7e8d7e] dark:text-[#c0d0bc]">
+                              <CalendarDays size={14} />
+                              Planted{' '}
+                              {g.plantedDate
+                                ? fmtDate(g.plantedDate)
+                                : 'date unknown'}
+                            </div>
+
+                            {g.notes && (
+                              <p className="mt-2 line-clamp-2 text-xs text-[#7b8c7b] dark:text-[#c4d3c0]">
+                                {g.notes}
+                              </p>
+                            )}
+
+                            <div className="mt-4 flex items-center justify-between border-t border-[#e5ece1] pt-3 dark:border-[#405b45]">
+                              <Link
+                                href={
+                                  g.plant?.slug
+                                    ? `/library/${g.plant.slug}`
+                                    : '/library'
+                                }
+                                className="inline-flex items-center gap-1 text-xs font-semibold text-[#318046]"
+                              >
+                                Plant details
+                                <ArrowRight size={14} />
+                              </Link>
+
+                              <div className="flex gap-1">
+                                <button
+                                  aria-label={`Edit ${name}`}
+                                  title="Edit plant"
+                                  onClick={() => {
+                                    setEditing(g._id);
+                                    setEdit({
+                                      nickname: g.nickname || '',
+                                      notes: g.notes || '',
+                                      healthStatus:
+                                        g.healthStatus || 'unknown',
+                                    });
+                                  }}
+                                  className="rounded-lg p-2 text-[#447b50] hover:bg-[#eaf3e6]"
+                                >
+                                  <Pencil size={15} />
+                                </button>
+
+                                <button
+                                  aria-label={`Remove ${name}`}
+                                  title="Remove plant"
+                                  onClick={() => remove(g)}
+                                  className="rounded-lg p-2 text-[#d64e4e] hover:bg-[#fff0ed]"
+                                >
+                                  <Trash2 size={15} />
+                                </button>
+                              </div>
+                            </div>
+                          </div>
+                        </>
+                      )}
+                    </article>
+                  );
+                })}
+              </div>
+            )}
+          </main>
+
+          {/* RIGHT COLUMN */}
+          <aside className="space-y-4">
+
+            {/* ADD PLANT PANEL */}
+            <section className="rounded-[20px] bg-[#e5f1dc] p-5 dark:bg-[#294b34]">
+              <div className="flex items-center gap-4">
+                <div className="flex h-24 w-24 shrink-0 items-center justify-center rounded-full bg-[#d3e8c8] dark:bg-[#3a6544]">
+                  <Sprout
+                    size={65}
+                    strokeWidth={1.3}
+                    className="text-[#4e9b55]"
+                  />
+                </div>
+
+                <div>
+                  <h2 className="font-serif text-xl font-bold leading-tight">
+                    Grow your green space
+                  </h2>
+
+                  <p className="mt-2 text-xs leading-5 text-[#748d73] dark:text-[#c7d8c3]">
+                    Every new plant is a new beginning.
+                  </p>
+                </div>
+              </div>
+
+              {/* ONLY ADD NEW PLANT BUTTON */}
+              <button
+                onClick={() => {
+                  setError('');
+                  setShowAdd(true);
+                }}
+                className="mt-5 flex w-full items-center justify-center gap-2 rounded-full bg-[#f58b16] px-4 py-3 text-sm font-semibold text-white transition hover:bg-[#e47b0c]"
+              >
+                <Plus size={18} />
+                Add New Plant
+              </button>
+            </section>
+
+            {/* GARDEN HEALTH */}
+            <section className={`${panel} p-5`}>
+              <h2 className="mb-4 flex items-center gap-2 font-serif text-lg font-bold">
+                <HeartPulse
+                  size={20}
+                  className="text-[#429650]"
+                />
+                Garden Health
+              </h2>
+
+              <div className="flex items-center gap-5">
+                <div
+                  className="flex h-28 w-28 shrink-0 items-center justify-center rounded-full"
+                  style={{
+                    background: `conic-gradient(#55a462 ${healthPercent}%, #e5eee0 0)`,
+                  }}
+                >
+                  <div className="flex h-[88px] w-[88px] flex-col items-center justify-center rounded-full bg-white text-[#173d28] dark:bg-[#20392b] dark:text-white">
+                    <strong className="font-serif text-2xl">
+                      {healthPercent}%
+                    </strong>
+                    <span className="text-[10px]">Healthy</span>
+                  </div>
+                </div>
+
+                <div className="min-w-0 flex-1 space-y-2.5">
+                  {[
+                    {
+                      label: 'Healthy',
+                      count: stats.healthy,
+                      color: '#55a462',
+                    },
+                    {
+                      label: 'Needs attention',
+                      count: stats.attention,
+                      color: '#efa31c',
+                    },
+                    {
+                      label: 'Diseased',
+                      count: stats.diseased,
+                      color: '#db5757',
+                    },
+                    {
+                      label: 'Not checked',
+                      count: stats.unknown,
+                      color: '#9eafa0',
+                    },
+                  ].map(s => (
+                    <div
+                      key={s.label}
+                      className="flex items-center justify-between gap-2 text-[11px]"
+                    >
+                      <span className="flex items-center gap-2">
+                        <span
+                          className="h-2.5 w-2.5 rounded-full"
+                          style={{ background: s.color }}
+                        />
+                        {s.label}
+                      </span>
+                      <strong>{s.count}</strong>
+                    </div>
+                  ))}
+                </div>
+              </div>
+
+              <div className="mt-4 rounded-xl bg-[#edf5e8] px-3 py-3 text-center text-xs text-[#638166] dark:bg-[#2e4c37] dark:text-[#d0e0cc]">
+                {stats.total
+                  ? `${stats.healthy} of ${stats.total} plants are healthy.`
+                  : 'Add a plant to begin tracking garden health.'}
+              </div>
+            </section>
+
+            {/* CARE CORNER */}
+            <section className={`${panel} p-5`}>
+              <h2 className="flex items-center gap-2 font-serif text-lg font-bold">
+                <Droplets
+                  size={20}
+                  className="text-[#4c9fc1]"
+                />
+                Care Corner
+              </h2>
+
+              <p className="mt-3 text-sm leading-6 text-[#788b7a] dark:text-[#c2d1bf]">
+                Give each plant the right amount of water,
+                sunlight, and attention. Regular checks help
+                your garden stay healthy.
+              </p>
+
+              <Link
+                href="/reminders"
+                className="mt-4 inline-flex items-center gap-2 text-sm font-semibold text-[#318046]"
+              >
+                View Care Reminders
+                <ArrowRight size={16} />
+              </Link>
+            </section>
+
+            {/* PLANT DOCTOR */}
+            <Link
+              href="/doctor"
+              className={`${panel} flex items-center justify-between p-4 transition hover:shadow-md`}
+            >
+              <div className="flex items-center gap-3">
+                <span className="rounded-xl bg-[#e4f0df] p-3 text-[#3d8a4c]">
+                  <Stethoscope size={20} />
+                </span>
+
+                <div>
+                  <div className="font-serif text-base font-bold">
+                    Plant Doctor
+                  </div>
+                  <div className="text-xs text-[#8b9a8b]">
+                    Check your plant health
+                  </div>
+                </div>
+              </div>
+
+              <ArrowRight size={18} />
+            </Link>
+          </aside>
+        </div>
+      </div>
+
+      {/* ADD PLANT MODAL */}
+      {showAdd && (
+        <div
+          className="fixed inset-0 z-[100] flex items-center justify-center bg-[#102b1b]/65 p-4 backdrop-blur-sm"
+          onClick={() => setShowAdd(false)}
+        >
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-label="Add New Plant"
+            className="max-h-[90vh] w-full max-w-[500px] overflow-y-auto rounded-[22px] bg-white p-6 shadow-2xl dark:bg-[#20392b]"
+            onClick={e => e.stopPropagation()}
+          >
+            <div className="mb-5 flex items-center justify-between">
+              <div>
+                <h2 className="font-serif text-2xl font-bold">
+                  Add New Plant
+                </h2>
+
+                <p className="mt-1 text-xs text-[#859685]">
+                  Grow your personal garden.
+                </p>
+              </div>
+
+              <button
+                aria-label="Close"
+                onClick={() => setShowAdd(false)}
+                className="rounded-lg p-2 hover:bg-[#eaf2e5]"
+              >
+                <X size={20} />
+              </button>
+            </div>
+
+            <form onSubmit={add} className="space-y-4">
+              <Field label="Plant">
+                <select
+                  required
+                  className={inputStyle}
+                  value={form.plantId}
+                  onChange={e =>
+                    setForm({
+                      ...form,
+                      plantId: e.target.value,
+                    })
+                  }
+                >
+                  <option value="">Choose a plant</option>
+
+                  {plants.data?.plants.map(p => (
+                    <option key={p._id} value={p._id}>
+                      {p.name}
+                    </option>
+                  ))}
+                </select>
+              </Field>
+
+              <Field label="Nickname (optional)">
+                <input
+                  className={inputStyle}
+                  maxLength={60}
+                  value={form.nickname}
+                  onChange={e =>
+                    setForm({
+                      ...form,
+                      nickname: e.target.value,
+                    })
+                  }
+                />
+              </Field>
+
+              <Field label="Planted on">
+                <input
+                  className={inputStyle}
+                  type="date"
+                  value={form.plantedDate}
+                  onChange={e =>
+                    setForm({
+                      ...form,
+                      plantedDate: e.target.value,
+                    })
+                  }
+                />
+              </Field>
+
+              <Field label="Notes (optional)">
+                <textarea
+                  className={inputStyle}
+                  rows={3}
+                  maxLength={1000}
+                  value={form.notes}
+                  onChange={e =>
+                    setForm({
+                      ...form,
+                      notes: e.target.value,
+                    })
+                  }
+                />
+              </Field>
+
+              <div className="flex gap-3 pt-2">
+                <button
+                  type="button"
+                  onClick={() => setShowAdd(false)}
+                  className="flex-1 rounded-xl border border-[#d9e5d4] px-4 py-3 text-sm font-semibold"
+                >
+                  Cancel
+                </button>
+
+                <button
+                  type="submit"
+                  disabled={busy}
+                  className="flex flex-1 items-center justify-center gap-2 rounded-xl bg-[#f58b16] px-4 py-3 text-sm font-semibold text-white disabled:opacity-50"
+                >
+                  <Plus size={17} />
+                  {busy ? 'Adding...' : 'Add to Garden'}
+                </button>
+              </div>
+
+              {error && (
+                <p className="text-xs text-red-600">
+                  {error}
+                </p>
+              )}
+            </form>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}

@@ -1,0 +1,9 @@
+fastapi==0.115.4
+uvicorn[standard]==0.32.0
+python-multipart==0.0.17
+pillow==11.0.0
+numpy>=1.26,<3
+# Install the CPU build of PyTorch for smaller images:
+#   pip install torch torchvision --index-url https://download.pytorch.org/whl/cpu
+torch>=2.2
+torchvision>=0.17

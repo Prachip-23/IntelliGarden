@@ -1,0 +1,38 @@
+# docker compose up --build
+# Then seed once:  docker compose exec web npm run seed
+services:
+  mongo:
+    image: mongo:7
+    restart: unless-stopped
+    volumes: [mongo-data:/data/db]
+
+  ml:
+    build: ./ml-service
+    gpus: all
+    restart: unless-stopped
+    environment:
+      # Keep mock mode on until the real model is trained.
+      ML_MOCK: "0"
+    volumes:
+      - "./ml-service/models:/app/models"
+      - "C:/IGData:/data:ro"
+
+  web:
+    build: ./web
+    restart: unless-stopped
+    depends_on: [mongo, ml]
+    ports: ["3000:3000"]
+    environment:
+      MONGODB_URI: mongodb://mongo:27017/intelligarden
+      ML_SERVICE_URL: http://ml:8000
+      JWT_SECRET: ${JWT_SECRET:?set JWT_SECRET in a .env file next to docker-compose.yml}
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-AIzaSyBssHC9E94-O3AoNgGGyrVOOPJELhNKbyA}
+      LLM_MODEL: ${LLM_MODEL:-gemini-2.5-flash}
+      ADMIN_EMAIL: ${ADMIN_EMAIL:-admin@intelligarden.local}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:-Praachii$2312}
+    volumes: [web-storage:/app/storage]
+
+volumes:
+  mongo-data:
+  web-storage:

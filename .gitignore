@@ -1,0 +1,11 @@
+node_modules/
+.next/
+.env.local
+.env
+storage/
+__pycache__/
+ml-service/models/*.pthml-service/datasets/
+ml-service/models/experiments/
+ml-service/models/**/*.pth
+ml-service/models/**/*.pt
+potato_image_base64.txt
