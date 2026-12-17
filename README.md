@@ -1,103 +1,403 @@
-# IntelliGarden
-AI-Powered Home Gardening Assistant
+<div align="center">
 
-AI-powered home gardening assistant: diagnose plant problems from a photo, get weather-aware care advice,
-chat with a plant assistant, and keep your garden on schedule. Built from the project report and the
-`Full_Final_*` DFD / use-case diagrams (including the Admin module).
+# 🌱 IntelliGarden
 
-```
-intelligarden/
-├─ web/          Next.js 14 (App Router) + TypeScript + Tailwind + MongoDB (Mongoose)
-├─ ml-service/   FastAPI + PyTorch MobileNetV3-Large (plant & disease classifier)
-└─ docker-compose.yml
-```
+### AI-Powered Home Gardening Assistant
 
-## What you get (mapped to the Level 1 DFD)
+**Grow smarter. Care better. Keep every plant thriving.**
 
-| Process | Where |
+A web-based gardening assistant that helps users manage their home garden, explore plant-care information, receive weather-aware suggestions, set care reminders, and check plant health from an uploaded image.
+
+[![Next.js](https://img.shields.io/badge/Next.js-14-black?logo=next.js)](https://nextjs.org/)
+[![React](https://img.shields.io/badge/React-18-61DAFB?logo=react)](https://react.dev/)
+[![TypeScript](https://img.shields.io/badge/TypeScript-blue?logo=typescript)](https://www.typescriptlang.org/)
+[![Python](https://img.shields.io/badge/Python-3.10+-3776AB?logo=python&logoColor=white)](https://www.python.org/)
+[![FastAPI](https://img.shields.io/badge/FastAPI-API-009688?logo=fastapi)](https://fastapi.tiangolo.com/)
+[![MongoDB](https://img.shields.io/badge/MongoDB-7-47A248?logo=mongodb)](https://www.mongodb.com/)
+[![Docker](https://img.shields.io/badge/Docker-Compose-2496ED?logo=docker)](https://www.docker.com/)
+
+[Repository](https://github.com/Prachip-23/IntelliGarden)
+
+</div>
+
+---
+
+## 📸 Application Screenshots
+
+> Add your own screenshots from the running application to `docs/screenshots/` using the filenames below. The images are intentionally not fabricated; replace each placeholder with a real screenshot from your IntelliGarden app.
+
+| Dashboard | My Garden |
 |---|---|
-| 1.0 Authentication | `/login`, `/register`, JWT in an httpOnly cookie, bcrypt passwords |
-| 2.0 Profile | `/profile`: name, city (geocoded for weather), password |
-| 3.0 Plant intelligence | `src/lib/diagnose.ts`, `src/lib/knowledge.ts`, `src/lib/weather.ts` |
-| 4.0 Plant Doctor | `/doctor` → `/api/diagnose` → `ml-service /predict` |
-| 5.0 AI Assistant | `/assistant` → `/api/assistant` (context → LLM → store → reply) |
-| 6.0 Weather advice | Open-Meteo (no API key), used on the dashboard, care guide, reminders, assistant |
-| 7.0 Care guide / library | `/library`, `/library/[slug]`, `/care` |
-| 8.0 My Garden | `/garden` (adding a plant creates starter reminders) |
-| 9.0 Smart reminders | `/reminders` (repeat schedules, rain hints on watering tasks) |
-| 10.0 Dashboard | `/dashboard` |
-| 11.0 Admin | `/admin`: stats, users, plant library, AI knowledge, diagnosis records |
+| ![Dashboard](docs/screenshots/dashboard.png) | ![My Garden](docs/screenshots/my-garden.png) |
+| *Overview of the user's gardening workspace.* | *Plants saved and managed by the user.* |
 
-## Run it locally
+| Plant Library | Plant Doctor |
+|---|---|
+| ![Plant Library](docs/screenshots/plant-library.png) | ![Plant Doctor](docs/screenshots/plant-doctor.png) |
+| *Browse plant information and care guidance.* | *Upload a plant image to request a health prediction.* |
 
-Requirements: Node 20+, MongoDB 6+ (local or Atlas), Python 3.10+.
+| Plant Care Guide | AI Gardening Assistant |
+|---|---|
+| ![Plant Care Guide](docs/screenshots/care-guide.png) | ![AI Assistant](docs/screenshots/assistant.png) |
+| *Read plant-specific care information.* | *Ask gardening questions and get contextual assistance.* |
 
-```bash
-# 1. Web app
-cd web
-cp .env.example .env.local        # set JWT_SECRET and MONGODB_URI
-npm install
-npm run seed                      # plants, knowledge base, admin account
-npm run dev                       # http://localhost:3000
+| Reminders and Weather | Admin Dashboard |
+|---|---|
+| ![Reminders and Weather](docs/screenshots/reminders-weather.png) | ![Admin Dashboard](docs/screenshots/admin-dashboard.png) |
+| *Keep track of care tasks and weather information.* | *Manage users, plant content, knowledge and diagnosis records.* |
 
-# 2. ML service (separate terminal)
-cd ml-service
-python -m venv .venv && source .venv/bin/activate     # Windows: .venv\Scripts\activate
-pip install torch torchvision --index-url https://download.pytorch.org/whl/cpu
-pip install -r requirements.txt
-ML_MOCK=1 uvicorn app:app --port 8000     # demo mode, see below
+---
+
+## 📖 About the Project
+
+IntelliGarden is an AI-powered home gardening assistant designed to make plant care easier and more organized. It brings garden management, plant information, image-based plant health checking, weather information, reminders, and an AI gardening assistant together in one application.
+
+The application has a Next.js web frontend, a MongoDB database, and a separate Python FastAPI machine-learning service. Docker Compose is used to run the web application, database, and ML service together.
+
+## ✨ Key Features
+
+### 1. User Authentication
+- User registration and login.
+- Password hashing.
+- JWT-based authentication using an HTTP-only cookie.
+- Role-based access for normal users and administrators.
+
+### 2. User Profile
+- Manage profile information.
+- Save location information for weather-related gardening suggestions.
+
+### 3. Dashboard
+- Central place to access gardening features.
+- View relevant garden information and reminders.
+
+### 4. My Garden
+- Add and manage plants in a personal garden.
+- Keep plant information organized.
+- Create starter care reminders when a plant is added.
+
+### 5. Plant Library
+- Browse the available plant collection.
+- Explore plant information and care-related knowledge.
+
+### 6. Plant Care Guide
+- Read care guidance for supported plants.
+- Use plant and weather context to help plan care activities.
+
+### 7. Plant Doctor
+- Upload a plant image for a health prediction.
+- The web application sends the image to the Python ML service.
+- The ML service returns prediction information to the application.
+- The service supports a mock/demo mode when trained model weights are not installed.
+
+**Important:** Mock/demo predictions are placeholders and must not be treated as real plant diagnoses. Real predictions require a trained model checkpoint and its matching class-label file.
+
+### 8. AI Gardening Assistant
+- Ask gardening-related questions.
+- Use plant and application context when available.
+- An external LLM provider can be configured; the application also has a non-LLM fallback path based on available plant knowledge.
+
+### 9. Weather Information
+- Uses the Open-Meteo service for weather data.
+- Weather information can support gardening guidance and watering reminders.
+- Open-Meteo integration does not require an API key for the configured public service.
+
+### 10. Smart Reminders
+- Create and manage plant-care reminders.
+- Support recurring care schedules.
+- Provide weather-related hints for watering tasks where available.
+
+### 11. Admin Module
+- Admin login and role-protected access.
+- View dashboard statistics.
+- View and manage users.
+- Manage plant-library entries.
+- Manage plant-care knowledge entries.
+- View diagnosis records.
+
+---
+
+## 🧰 Technology Stack
+
+| Layer | Technologies |
+|---|---|
+| Frontend | Next.js 14, React 18, TypeScript |
+| UI | Tailwind CSS, React components |
+| Backend / Web APIs | Next.js App Router API routes |
+| Database | MongoDB 7, Mongoose |
+| Authentication | JWT (`jose`), `bcryptjs`, HTTP-only cookies |
+| Machine Learning API | Python, FastAPI, Uvicorn |
+| Deep Learning | PyTorch, torchvision, MobileNetV3-Large |
+| Image Processing | Pillow |
+| Weather | Open-Meteo |
+| AI Assistant | Configurable LLM provider integration |
+| Containerization | Docker, Docker Compose |
+
+---
+
+## 🏗️ System Architecture
+
+```mermaid
+flowchart TD
+    U[User / Administrator] --> UI[Next.js Web Application]
+    UI --> AUTH[Authentication and API Routes]
+    AUTH --> DB[(MongoDB)]
+    UI --> MLAPI[FastAPI ML Service]
+    MLAPI --> MODEL[MobileNetV3-Large Model]
+    UI --> WEATHER[Open-Meteo Weather Service]
+    UI --> LLM[Configured LLM Provider]
+    DB --> UI
+    MLAPI --> UI
+    WEATHER --> UI
+    LLM --> UI
 ```
 
-Log in as the admin created by the seed script (`ADMIN_EMAIL` / `ADMIN_PASSWORD` in `.env.local`) and
-change the password. Everyone who registers through the site is a normal user; promote users in Admin → Users.
+### Main application flow
 
-### The ML model
+1. The user interacts with the Next.js frontend.
+2. Next.js API routes validate requests and handle application logic.
+3. MongoDB stores application data such as users, plants, reminders, knowledge and diagnosis records.
+4. Plant Doctor sends uploaded images to the FastAPI ML service.
+5. The ML service preprocesses the image and performs inference when trained weights are available.
+6. Weather and configured AI services provide additional information to supported features.
+7. The frontend displays the results to the user.
 
-The Plant Doctor needs trained weights, which are not included (they come from a dataset, not from code).
+---
 
-1. Download PlantVillage, e.g. the Kaggle "New Plant Diseases Dataset (Augmented)" (folders like `Tomato___Late_blight`).
-2. `cd ml-service && python train.py --data /path/to/dataset --epochs 5`
-   (CPU works but is slow; a GPU or Colab is much faster). This writes `models/plant_model.pth`.
-3. Restart the service without `ML_MOCK`. Check `http://localhost:8000/health` shows `"model_loaded": true`.
+## 📂 Project Structure
 
-`ML_MOCK=1` returns deterministic **placeholder** results, labelled "Demo mode" in the UI, so you can try the
-whole app before training. Never use it for real diagnoses. Results below `ML_MIN_CONFIDENCE` (default 0.6)
-are shown as "Not sure" instead of a diagnosis.
+```text
+IntelliGarden/
+│
+├── web/
+│   ├── public/
+│   │   └── plants/                 # Plant images and public assets
+│   ├── scripts/                    # Database seeding scripts
+│   ├── src/
+│   │   ├── app/                    # Pages, layouts and API routes
+│   │   ├── components/             # Reusable UI components
+│   │   └── lib/                    # Database, auth and application logic
+│   ├── package.json
+│   └── ...
+│
+├── ml-service/
+│   ├── models/                     # Model checkpoint and class labels
+│   ├── app.py                      # FastAPI application
+│   ├── train.py                    # Model training script
+│   ├── requirements.txt
+│   └── Dockerfile
+│
+├── docs/
+│   └── screenshots/                # Add application screenshots here
+│
+├── docker-compose.yml
+├── .gitignore
+└── README.md
+```
 
-### The AI assistant
+*Some files and folders may vary as the project evolves.*
 
-Set `ANTHROPIC_API_KEY` in `web/.env.local` to enable LLM answers (`LLM_MODEL` is configurable).
-Without a key the assistant still works: it answers from the plant library and your weather, and says so.
-`src/lib/llm.ts` is the only file to change to use another provider.
+---
 
-### Docker
+## ⚙️ Prerequisites
+
+For the Docker-based setup:
+
+- Windows, macOS or Linux.
+- Docker Desktop (or Docker Engine) with Docker Compose.
+- Git.
+
+For running services individually, also install:
+
+- Node.js and npm.
+- Python 3.10 or a compatible version supported by the ML service.
+- MongoDB, unless using the MongoDB Docker service.
+
+---
+
+## 🚀 Installation and Setup
+
+### 1. Clone the repository
 
 ```bash
-echo "JWT_SECRET=$(openssl rand -hex 32)" > .env
+git clone https://github.com/Prachip-23/IntelliGarden.git
+cd IntelliGarden
+```
+
+### 2. Configure environment variables
+
+Create a `.env` file in the project root. At minimum, configure a strong JWT secret:
+
+```env
+JWT_SECRET=replace_with_a_long_random_secret
+```
+
+If the application uses an external LLM provider, add the provider key required by your configuration. Do not commit `.env`, `.env.local`, API keys, passwords, or other secrets to GitHub.
+
+The web application may also use environment variables such as `ANTHROPIC_API_KEY`, `LLM_MODEL`, `ADMIN_EMAIL`, and `ADMIN_PASSWORD`, depending on the configured application code. Check the environment-variable names used by the current source before setting them.
+
+### 3. Build and start the application
+
+```bash
 docker compose up --build
+```
+
+This starts the services defined in `docker-compose.yml`:
+
+- Web application
+- MongoDB
+- Python ML service
+
+### 4. Seed the database
+
+Open another terminal in the project directory and run:
+
+```bash
 docker compose exec web npm run seed
 ```
 
-## Where this differs from the diagrams (update the report to match, or tell me to change the code)
+The seed script inserts the initial plant and knowledge data and creates the configured administrator account when required.
 
-1. **Assistant history** is stored in its own `AssistantChat` collection, not in the Diagnosis data store (D4),
-   so general Q&A doesn't mix with diagnosis records.
-2. **Plant Doctor 4.3 / 4.4**: identification and disease detection happen in a single model pass in the ML
-   service, so the code has one "predict" step rather than two.
-3. **Assistant input** is text only (with an optional "ask about this plant" selector). Photos go through Plant Doctor;
-   the assistant sees your recent diagnoses as context.
-4. **Image storage** is the local `storage/` folder (swap `src/app/api/diagnose/route.ts` for S3/Cloudinary if needed).
+### 5. Open IntelliGarden
 
-## Verification status
+Visit:
 
-Verified here: TypeScript type-check and production build pass; server routing and auth guards, validation
-and DB-down errors respond correctly; the ML service passes its tests in mock mode; all 25 PlantVillage
-disease labels map to seeded plant data; JWT signing works.
+**http://localhost:3000**
 
-**Not verified here:** runs against a live MongoDB, the real weather/LLM APIs, a trained model, and the
-Docker build (none were available in the build environment). Expect to fix small things on first run.
+The ML service health endpoint is available inside the Docker network at `http://ml:8000/health`. If the ML service port is published in your local Compose configuration, you can also check it from the host using the corresponding localhost port.
 
-## Security notes
-- Set a strong `JWT_SECRET`; set `COOKIE_SECURE=true` behind HTTPS.
-- Change the seeded admin password immediately.
-- Uploads are limited to JPG/PNG/WebP up to 8 MB; images are only served to their owner or an admin.
+### 6. Stop the application
+
+Press `Ctrl + C` in the terminal running Docker Compose, then run:
+
+```bash
+docker compose down
+```
+
+To stop containers and remove the Compose network while retaining named database volumes, use the command above. Do not add `-v` unless you intentionally want to remove volumes and their stored data.
+
+---
+
+## 🧠 Machine Learning – Plant Doctor
+
+The Plant Doctor is designed around a MobileNetV3-Large image-classification model served through FastAPI.
+
+### Inference workflow
+
+1. The user selects and uploads a plant image.
+2. The web application sends the image to the ML prediction endpoint.
+3. The ML service validates and preprocesses the image.
+4. The model generates class scores.
+5. The service returns prediction information to the web application.
+6. The application presents the result to the user.
+
+### Model setup
+
+The trained model files are not included in this repository by default. To enable real inference:
+
+1. Prepare a compatible plant-disease image dataset with class folders in the format expected by `ml-service/train.py`.
+2. Review the training script's arguments and dataset structure.
+3. Train the model using the instructions supported by that script.
+4. Place the generated checkpoint and matching class-label file in the configured `ml-service/models/` directory.
+5. Configure the ML service to run without mock mode and restart it.
+6. Check the `/health` endpoint and confirm that the model is loaded.
+
+Example training command (adjust the dataset path and options to match your environment):
+
+```bash
+cd ml-service
+python train.py --data /path/to/dataset --epochs 5
+```
+
+On Windows, use a Windows dataset path, for example:
+
+```powershell
+python train.py --data "C:\path\to\dataset" --epochs 5
+```
+
+### Mock/demo mode
+
+The ML service supports mock mode through the `ML_MOCK` environment variable. In mock mode, the service returns placeholder predictions so the application flow can be tested without trained weights.
+
+**Mock mode is for development and demonstration only. It does not perform genuine image-based disease classification.**
+
+---
+
+## 🌦️ External Services and Configuration
+
+| Service | Purpose |
+|---|---|
+| Open-Meteo | Weather information used by gardening features |
+| LLM provider | Optional AI-generated gardening responses |
+| MongoDB | Persistent application data |
+| FastAPI ML service | Plant image prediction endpoint |
+
+Configure external service credentials through environment variables. Keep all credentials out of source control.
+
+---
+
+## 🔐 Security Considerations
+
+- Passwords are hashed before storage.
+- JWT-based authentication is used for protected sessions.
+- Authentication cookies should be HTTP-only.
+- Role checks protect administrator functionality.
+- Use a strong, private JWT secret.
+- Do not publish API keys, database credentials, or `.env` files.
+- Use HTTPS and secure cookie settings when deploying publicly.
+- Validate uploaded files and restrict file size and allowed image formats.
+
+---
+
+## 🧪 Testing and Verification
+
+The following are useful checks when running the project:
+
+- Register a user and log in.
+- Open the dashboard and profile.
+- Add a plant to My Garden.
+- Browse the Plant Library and Plant Care Guide.
+- Create and review reminders.
+- Check weather information for the saved location.
+- Test Plant Doctor in the configured mode.
+- Test the AI assistant with the configured provider or fallback.
+- Verify administrator-only pages with an administrator account.
+- Check the ML service health endpoint.
+
+Actual test results depend on the current environment, database, external service configuration, and whether trained model files are installed. Do not interpret a successful mock-mode request as validation of model accuracy.
+
+---
+
+## 🔮 Future Enhancements
+
+- Train and validate the plant-disease model on a well-documented dataset.
+- Add model evaluation reports and per-class performance metrics.
+- Improve diagnosis explanations and confidence communication.
+- Add more plant species and care knowledge.
+- Improve reminder customization and notifications.
+- Expand weather-aware recommendations.
+- Add deployment monitoring and automated tests.
+
+---
+
+## 👩‍💻 Contributors
+
+**IntelliGarden – AI-Powered Home Gardening Assistant**
+
+- **Prachi R. Patel**
+- **Aditi Parmar**
+
+Developed as an academic project.
+
+---
+
+## 📌 Project Links
+
+- **GitHub Repository:** https://github.com/Prachip-23/IntelliGarden
+
+---
+
+<div align="center">
+
+**IntelliGarden – Making Home Gardening Smarter 🌿**
+
+</div>
