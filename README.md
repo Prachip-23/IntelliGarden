@@ -22,29 +22,58 @@ A web-based gardening assistant that helps users manage their home garden, explo
 
 ---
 
-## 📸 Application Screenshots
+# 📸 Application Screenshots
 
-> Add your own screenshots from the running application to `docs/screenshots/` using the filenames below. The images are intentionally not fabricated; replace each placeholder with a real screenshot from your IntelliGarden app.
-
-| Dashboard | My Garden |
-|---|---|
-| ![Dashboard](docs/screenshots/dashboard.png) | ![My Garden](docs/screenshots/my-garden.png) |
-| *Overview of the user's gardening workspace.* | *Plants saved and managed by the user.* |
-
-| Plant Library | Plant Doctor |
-|---|---|
-| ![Plant Library](docs/screenshots/plant-library.png) | ![Plant Doctor](docs/screenshots/plant-doctor.png) |
-| *Browse plant information and care guidance.* | *Upload a plant image to request a health prediction.* |
-
-| Plant Care Guide | AI Gardening Assistant |
-|---|---|
-| ![Plant Care Guide](docs/screenshots/care-guide.png) | ![AI Assistant](docs/screenshots/assistant.png) |
-| *Read plant-specific care information.* | *Ask gardening questions and get contextual assistance.* |
-
-| Reminders and Weather | Admin Dashboard |
-|---|---|
-| ![Reminders and Weather](docs/screenshots/reminders-weather.png) | ![Admin Dashboard](docs/screenshots/admin-dashboard.png) |
-| *Keep track of care tasks and weather information.* | *Manage users, plant content, knowledge and diagnosis records.* |
+<table>
+  <tr>
+    <td align="center" width="50%">
+      <h3>Dashboard</h3>
+      <img src="docs/screenshots/dashboard.png" alt="Dashboard" width="100%">
+      <p><em>Overview of the user's gardening workspace.</em></p>
+    </td>
+    <td align="center" width="50%">
+      <h3>My Garden</h3>
+      <img src="docs/screenshots/my-garden.png" alt="My Garden" width="100%">
+      <p><em>Plants saved and managed by the user.</em></p>
+    </td>
+  </tr>
+  <tr>
+    <td align="center" width="50%">
+      <h3>Plant Library</h3>
+      <img src="docs/screenshots/plant-library.png" alt="Plant Library" width="100%">
+      <p><em>Browse plant information and care guidance.</em></p>
+    </td>
+    <td align="center" width="50%">
+      <h3>Plant Doctor</h3>
+      <img src="docs/screenshots/plant-doctor.png" alt="Plant Doctor" width="100%">
+      <p><em>Upload a plant image to request a health prediction.</em></p>
+    </td>
+  </tr>
+  <tr>
+    <td align="center" width="50%">
+      <h3>Plant Care Guide</h3>
+      <img src="docs/screenshots/care-guide.png" alt="Plant Care Guide" width="100%">
+      <p><em>Read plant-specific care information.</em></p>
+    </td>
+    <td align="center" width="50%">
+      <h3>AI Gardening Assistant</h3>
+      <img src="docs/screenshots/assistant.png" alt="AI Assistant" width="100%">
+      <p><em>Ask gardening questions and get contextual assistance.</em></p>
+    </td>
+  </tr>
+  <tr>
+    <td align="center" width="50%">
+      <h3>Reminders and Weather</h3>
+      <img src="docs/screenshots/reminders-weather.png" alt="Reminders and Weather" width="100%">
+      <p><em>Keep track of care tasks and weather information.</em></p>
+    </td>
+    <td align="center" width="50%">
+      <h3>Admin Dashboard</h3>
+      <img src="docs/screenshots/admin-dashboard.png" alt="Admin Dashboard" width="100%">
+      <p><em>Manage users, plant content, knowledge and diagnosis records.</em></p>
+    </td>
+  </tr>
+</table>
 
 ---
 
