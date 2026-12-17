@@ -31,9 +31,9 @@ services:
       JWT_SECRET: ${JWT_SECRET:?set JWT_SECRET in a .env file next to docker-compose.yml}
       ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
       GEMINI_API_KEY: ${GEMINI_API_KEY:-AIzaSyBssHC9E94-O3AoNgGGyrVOOPJELhNKbyA}
-      LLM_MODEL: ${LLM_MODEL:-gemini-2.5-flash}
+      LLM_MODEL: ${LLM_MODEL:-gemini-3.5-flash}
       ADMIN_EMAIL: ${ADMIN_EMAIL:-admin@intelligarden.local}
-      ADMIN_PASSWORD: ${ADMIN_PASSWORD:-Praachii$2312}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:-Prachii$2312}
     volumes: [web-storage:/app/storage]
 
 volumes:

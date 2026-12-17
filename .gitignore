@@ -1,11 +1,49 @@
+
+# Dependencies
 node_modules/
-.next/
-.env.local
+**/node_modules/
+
+# Environment variables and secrets
 .env
-storage/
+.env.*
+!.env.example
+!.env.sample
+
+# Build files
+.next/
+out/
+dist/
+build/
+coverage/
+
+# Python
 __pycache__/
-ml-service/models/*.pthml-service/datasets/
+*.py[cod]
+venv/
+.venv/
+env/
+
+# IDE and operating system
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# Logs
+*.log
+npm-debug.log*
+
+# ML datasets and experimental models
+ml-service/datasets/
 ml-service/models/experiments/
+ml-service/models/*.pth
+ml-service/models/*.pt
 ml-service/models/**/*.pth
 ml-service/models/**/*.pt
+
+# Sensitive test data
 potato_image_base64.txt
+
+# Python cache
+.pytest_cache/
+.mypy_cache/
